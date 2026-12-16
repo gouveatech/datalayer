@@ -14,26 +14,10 @@ The library has no required runtime dependency other than PDO and its selected d
 
 ## Installation
 
-After the package is indexed on Packagist:
+Install the published package from [Packagist](https://packagist.org/packages/gouveatech/datalayer):
 
 ```sh
 composer require gouveatech/datalayer
-```
-
-Until then, use the GitHub repository as the Composer VCS source:
-
-```json
-{
-  "repositories": [
-    {
-      "type": "vcs",
-      "url": "https://github.com/gouveatech/datalayer"
-    }
-  ],
-  "require": {
-    "gouveatech/datalayer": "0.1.0"
-  }
-}
 ```
 
 ## Connect
@@ -186,7 +170,10 @@ Run checks with Composer:
 
 ```sh
 composer install
-composer check
+composer validate --strict
+composer test
+composer analyse
+composer audit --locked
 ```
 
 The CI workflow tests PHP 8.1 through 8.5 with SQLite and a dedicated MySQL service. SQLite does not replace MySQL integration tests. The test suite uses synthetic data only.

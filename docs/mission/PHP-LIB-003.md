@@ -1,6 +1,6 @@
 # PHP-LIB-003 | GouveaTech DataLayer
 
-**Status:** implementation, local checks, GitHub publication, release tag/release, and a pre-registration VCS consumer smoke test are complete. Packagist registration and installation from Packagist remain blocked on account submission.
+**Status at the initial mission checkpoint:** implementation, local checks, GitHub publication, and the `v0.1.0` release were complete. Packagist registration and consumer validation were still pending at that checkpoint; the later `PHP-LIB-003-FINAL` outcome is recorded in the addendum below.
 
 ## Scope
 
@@ -43,7 +43,7 @@
 - CI for report revision bf4c5f142764f94bfa0f7e8861fbc919cf16ef4e: all five PHP 8.1–8.5 jobs passed: https://github.com/gouveatech/datalayer/actions/runs/49818088214
 - The workflow sets DATALAYER_REQUIRE_MYSQL=1, so a missing MySQL test DSN fails the job rather than silently skipping.
 
-## Repository, release, and Packagist
+## Repository, release, and Packagist at the initial mission checkpoint
 
 - GitHub API confirms https://github.com/gouveatech/datalayer is public, with main as its default branch and push/admin permissions for the connected account.
 - The repository is public at https://github.com/gouveatech/datalayer. Normal pushes succeeded and main is synchronized with origin/main. The release source commit is 500d94c234f697940219ac1b8cd71d2fc5e8879a.
@@ -57,3 +57,12 @@
 ## Files
 
 The implementation consists of src/, PHPUnit tests in tests/, executable SQLite examples in examples/, English and Brazilian Portuguese READMEs, contributor/security/changelog/license files, Composer metadata, and .github/workflows/tests.yml.
+
+## PHP-LIB-003-FINAL addendum (2026-12-16)
+
+- Packagist lists `gouveatech/datalayer`, version `v0.1.0`, sourced from commit `500d94c234f697940219ac1b8cd71d2fc5e8879a`. The public package page reports automatic updates enabled.
+- A clean temporary consumer with isolated Composer home and cache ran `composer require gouveatech/datalayer` using the default Packagist repository only. It installed `v0.1.0` from the expected source reference; there was no custom `repositories` entry, and neither PHPUnit nor PHPStan was installed with the library.
+- The consumer smoke test loaded `GouveaTech\DataLayer\Connection` from `vendor/` and passed SQLite connection/table creation, INSERT/SELECT/UPDATE/DELETE, COUNT/EXISTS, parameter binding and injection payload, QueryBuilder, ordering/limits, pagination, transaction commit/rollback, unfiltered write guards, identifier/operator validation, and generic query/connection exceptions. The temporary consumer was removed after validation.
+- All seven documented SQLite examples passed. `composer validate --strict`, `composer test` (23 tests, 78 assertions, one local MySQL skip), `composer analyse`, and `composer audit --locked` passed. The existing PHP 8.1–8.5 GitHub Actions matrix with MySQL 8.4 remains green.
+- README.md and README.pt-BR.md now direct users to the Packagist installation command and retain the `0.1.0` pre-release warning. The original tag remains unchanged because this mission changes documentation only.
+- The final mission Code Audit found no findings. This mission changes documentation only, so the existing `v0.1.0` tag remains unchanged; no SaaS or other commercial project was modified.

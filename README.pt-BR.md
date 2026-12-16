@@ -14,26 +14,10 @@ A biblioteca não tem dependências obrigatórias em tempo de execução além d
 
 ## Instalação
 
-Depois que o pacote for indexado no Packagist:
+Instale a versão publicada pelo [Packagist](https://packagist.org/packages/gouveatech/datalayer):
 
 ```sh
 composer require gouveatech/datalayer
-```
-
-Enquanto isso, use o repositório Git como fonte VCS do Composer:
-
-```json
-{
-  "repositories": [
-    {
-      "type": "vcs",
-      "url": "https://github.com/gouveatech/datalayer"
-    }
-  ],
-  "require": {
-    "gouveatech/datalayer": "0.1.0"
-  }
-}
 ```
 
 ## Conexão
@@ -186,7 +170,10 @@ Execute as verificações com Composer:
 
 ```sh
 composer install
-composer check
+composer validate --strict
+composer test
+composer analyse
+composer audit --locked
 ```
 
 O workflow de CI testa PHP 8.1 a 8.5 com SQLite e um serviço MySQL dedicado. Os testes SQLite não substituem a integração MySQL. A suíte usa somente dados sintéticos.
