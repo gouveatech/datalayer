@@ -1,0 +1,9 @@
+/vendor/
+/.phpunit.cache/
+/.phpunit.result.cache
+/coverage/
+/build/
+/.gt-agentes/
+.env
+.env.*
+!.env.example
