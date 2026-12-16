@@ -39,7 +39,8 @@
 - GouveaTech Code Audit 1.1.0 scan --changed: 32 files scanned, zero findings.
 - CI run 1 on commit 016a93fad8e12f57d55e6c9fb25003cdc2858f57: all five PHP 8.1–8.5 jobs passed; each ran 23 tests and 84 assertions with no skips. The required isolated MySQL 8.4 test passed in every job: https://github.com/gouveatech/datalayer/actions/runs/49814430159
 - CI run 2 on commit 500d94c234f697940219ac1b8cd71d2fc5e8879a: all five PHP 8.1–8.5 jobs passed, including MySQL 8.4 integration tests: https://github.com/gouveatech/datalayer/actions/runs/49815367830
-- CI for the final report commit 73ed96172fef0e67058dad76742be6794abb28b3: all five PHP 8.1–8.5 jobs passed: https://github.com/gouveatech/datalayer/actions/runs/49817376152
+- CI for report revision 73ed96172fef0e67058dad76742be6794abb28b3: all five PHP 8.1–8.5 jobs passed: https://github.com/gouveatech/datalayer/actions/runs/49817376152
+- CI for report revision bf4c5f142764f94bfa0f7e8861fbc919cf16ef4e: all five PHP 8.1–8.5 jobs passed: https://github.com/gouveatech/datalayer/actions/runs/49818088214
 - The workflow sets DATALAYER_REQUIRE_MYSQL=1, so a missing MySQL test DSN fails the job rather than silently skipping.
 
 ## Repository, release, and Packagist
