@@ -1,6 +1,6 @@
 # PHP-LIB-003 | GouveaTech DataLayer
 
-**Status:** implementation, local checks, initial push, and the first remote CI matrix are complete. The release tag and Packagist consumer validation remain pending.
+**Status:** implementation, local checks, GitHub publication, release tag/release, and a pre-registration VCS consumer smoke test are complete. Packagist registration and installation from Packagist remain blocked on account submission.
 
 ## Scope
 
@@ -38,18 +38,19 @@
 - composer audit --locked: no known security advisories.
 - GouveaTech Code Audit 1.1.0 scan --changed: 32 files scanned, zero findings.
 - CI run 1 on commit 016a93fad8e12f57d55e6c9fb25003cdc2858f57: all five PHP 8.1–8.5 jobs passed; each ran 23 tests and 84 assertions with no skips. The required isolated MySQL 8.4 test passed in every job: https://github.com/gouveatech/datalayer/actions/runs/49814430159
+- CI run 2 on commit 500d94c234f697940219ac1b8cd71d2fc5e8879a: all five PHP 8.1–8.5 jobs passed, including MySQL 8.4 integration tests: https://github.com/gouveatech/datalayer/actions/runs/49815367830
 - The workflow sets DATALAYER_REQUIRE_MYSQL=1, so a missing MySQL test DSN fails the job rather than silently skipping.
 
 ## Repository, release, and Packagist
 
 - GitHub API confirms https://github.com/gouveatech/datalayer is public, with main as its default branch and push/admin permissions for the connected account.
-- The initial normal push succeeded. Local main tracks origin/main at 016a93fad8e12f57d55e6c9fb25003cdc2858f57.
-- Before the initial push, origin/main did not exist; git-meta --range HEAD checked both local commits and found zero metadata findings. origin/main now exists for subsequent audits.
-- Composer's exact Packagist lookup returned Package "gouveatech/datalayer" not found; the package is not registered.
-- The release tag, GitHub Release, Packagist registration, and external Composer consumer installation have not been completed.
-- CHANGELOG.md now records the planned 0.1.0 release date. The documentation update will receive a second matrix and MySQL CI run before the tag is created.
-- Do not tag or release unless the PHP matrix and isolated MySQL CI remain green.
-- Packagist registration can be submitted at https://packagist.org/packages/submit after the release. No Packagist credential was used or handled in this mission.
+- The repository is public at https://github.com/gouveatech/datalayer. The normal pushes succeeded; main is at 500d94c234f697940219ac1b8cd71d2fc5e8879a and tracks origin/main.
+- Commits published: 3f22c41 (initial library), 016a93f (mission status), and 500d94c (release preparation).
+- The annotated tag v0.1.0 points to 500d94c234f697940219ac1b8cd71d2fc5e8879a. GitHub Release: https://github.com/gouveatech/datalayer/releases/tag/v0.1.0 (marked prerelease while the API remains subject to change).
+- The Packagist lookup after release still returns Package "gouveatech/datalayer" not found. No Packagist auth entry or PACKAGIST_API_TOKEN environment variable is configured. Registration and automatic-update verification are therefore pending; no token was requested or stored.
+- Before Packagist registration, an isolated temporary Composer consumer installed v0.1.0 from the GitHub VCS repository, verified the source reference 500d94c234f697940219ac1b8cd71d2fc5e8879a, Composer autoload, SQLite insert/QueryBuilder retrieval, and transaction rollback. The temporary consumer project was removed after the smoke test.
+- Remaining owner action: submit https://github.com/gouveatech/datalayer at https://packagist.org/packages/submit. After indexing, verify the version and automatic updates, then run the required external `composer require gouveatech/datalayer` consumer smoke test from Packagist. The final Packagist acceptance criterion is still pending.
+- CHANGELOG.md records the 0.1.0 release date. Both five-version CI matrices passed before publication.
 
 ## Files
 
