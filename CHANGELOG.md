@@ -2,7 +2,7 @@
 
 Changes are documented by release.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-16
 
 ### Added
 

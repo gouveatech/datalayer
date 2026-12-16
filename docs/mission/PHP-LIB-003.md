@@ -1,6 +1,6 @@
 # PHP-LIB-003 | GouveaTech DataLayer
 
-**Status:** implementation and local verification are complete. The public remote repository now exists; the first push and remote CI remain pending.
+**Status:** implementation, local checks, initial push, and the first remote CI matrix are complete. The release tag and Packagist consumer validation remain pending.
 
 ## Scope
 
@@ -37,16 +37,18 @@
 - PHPStan 2.4.0 at level max: passed with no findings.
 - composer audit --locked: no known security advisories.
 - GouveaTech Code Audit 1.1.0 scan --changed: 32 files scanned, zero findings.
-- The CI workflow defines PHP 8.1–8.5 and an isolated MySQL 8.4 service, with DATALAYER_REQUIRE_MYSQL=1 so the MySQL test cannot silently skip in CI. Remote CI has not run.
+- CI run 1 on commit 016a93fad8e12f57d55e6c9fb25003cdc2858f57: all five PHP 8.1–8.5 jobs passed; each ran 23 tests and 84 assertions with no skips. The required isolated MySQL 8.4 test passed in every job: https://github.com/gouveatech/datalayer/actions/runs/49814430159
+- The workflow sets DATALAYER_REQUIRE_MYSQL=1, so a missing MySQL test DSN fails the job rather than silently skipping.
 
 ## Repository, release, and Packagist
 
 - GitHub API confirms https://github.com/gouveatech/datalayer is public, with main as its default branch and push/admin permissions for the connected account.
-- The repository is empty. The local fetch succeeded and found no remote refs; the local main contains the implementation commit.
-- The required pre-push audit of origin/main..HEAD cannot run while origin/main does not exist. The fallback audit of HEAD checked the root commit: one commit, zero findings.
+- The initial normal push succeeded. Local main tracks origin/main at 016a93fad8e12f57d55e6c9fb25003cdc2858f57.
+- Before the initial push, origin/main did not exist; git-meta --range HEAD checked both local commits and found zero metadata findings. origin/main now exists for subsequent audits.
 - Composer's exact Packagist lookup returned Package "gouveatech/datalayer" not found; the package is not registered.
-- Push, remote CI, tag, GitHub Release, Packagist registration, and external Composer consumer installation have not been completed.
-- The initial normal push to main is the next step and will trigger the configured CI workflow. Do not tag or release until the PHP matrix and isolated MySQL CI pass.
+- The release tag, GitHub Release, Packagist registration, and external Composer consumer installation have not been completed.
+- CHANGELOG.md now records the planned 0.1.0 release date. The documentation update will receive a second matrix and MySQL CI run before the tag is created.
+- Do not tag or release unless the PHP matrix and isolated MySQL CI remain green.
 - Packagist registration can be submitted at https://packagist.org/packages/submit after the release. No Packagist credential was used or handled in this mission.
 
 ## Files
