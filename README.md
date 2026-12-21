@@ -2,7 +2,7 @@
 
 A small, framework-independent PDO data access layer for PHP applications, for MySQL 8, PostgreSQL and SQLite.
 
-> **Pre-release:** `0.2.0` is a release candidate awaiting independent audit; the latest published version is `0.1.0`. The public API may change before `1.0`. [Leia em português](README.pt-BR.md).
+> **Stable release:** `v0.2.0` (December 21, 2026). The public API remains pre-1.0; see `CHANGELOG.md` for the MySQL matched-row behavior change. [Leia em português](README.pt-BR.md).
 
 ## Requirements
 

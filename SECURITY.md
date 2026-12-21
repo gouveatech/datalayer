@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest published release. Release candidates (currently 0.2.0) are fixed before they are published.
+Security fixes are provided for the latest supported stable release, currently v0.2.0.
 
 ## Reporting a vulnerability
 

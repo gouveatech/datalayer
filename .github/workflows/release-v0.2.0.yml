@@ -1,0 +1,30 @@
+name: Publish DataLayer v0.2.0 release
+
+on:
+  push:
+    tags:
+      - 'v0.2.0'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: |
+            Stable release of gouveatech/datalayer.
+
+            - Adds PostgreSQL, joins, grouped conditions, aggregates, pagination for grouped queries, and row locks.
+            - Supports PHP 8.1–8.5 with PDO and the selected MySQL, PostgreSQL, or SQLite driver.
+            - MySQL UPDATE counts now report matched rows. Pass PDO::MYSQL_ATTR_FOUND_ROWS => false to retain the 0.1.x changed-row behavior.
+            - SQLite does not provide row-level FOR UPDATE locks; PostgreSQL versions other than 17 are not covered by the CI matrix.
+            - Licensed under MIT.
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "gouveatech/datalayer v0.2.0" \
+            --notes "$RELEASE_NOTES"

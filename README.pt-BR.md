@@ -2,7 +2,7 @@
 
 Camada de acesso a dados PDO pequena e independente de framework para aplicações PHP, para MySQL 8, PostgreSQL e SQLite.
 
-> **Pré-lançamento:** a `0.2.0` é uma versão candidata que aguarda auditoria independente; a última versão publicada é a `0.1.0`. A API pública pode mudar antes da `1.0`. [Read in English](README.md).
+> **Versão estável:** `v0.2.0` (21 de dezembro de 2026). A API pública continua pré-1.0; consulte `CHANGELOG.md` para a mudança de contagem de linhas encontradas no MySQL. [Read in English](README.md).
 
 ## Requisitos
 
