@@ -2,6 +2,8 @@ name: Publish DataLayer v0.2.0 release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v0.2.0'
 
@@ -10,8 +12,14 @@ permissions:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/tags/v0.2.0'
     runs-on: ubuntu-latest
     steps:
+      - name: Check out the existing release tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v0.2.0
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -24,7 +32,11 @@ jobs:
             - SQLite does not provide row-level FOR UPDATE locks; PostgreSQL versions other than 17 are not covered by the CI matrix.
             - Licensed under MIT.
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            echo "Release v0.2.0 already exists."
+            exit 0
+          fi
+          gh release create v0.2.0 \
             --verify-tag \
             --title "gouveatech/datalayer v0.2.0" \
             --notes "$RELEASE_NOTES"
