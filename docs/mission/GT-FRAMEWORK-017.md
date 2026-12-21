@@ -134,3 +134,7 @@ No known correctable defect remains open.
 ## 9. Governance
 
 Reservations of both repositories released at the end of the mission. Files changed: only inside `datalayer/` and `persistence/` (plus the inventory entry in the parent repository). No production application, server or database was touched.
+
+## 10. Independent audit follow-up
+
+The independent review is recorded in [GT-FRAMEWORK-017-AUDIT.md](https://github.com/gouveatech/persistence/blob/e86ea4e23fe5072e634a4d44878ff760b72f967d/docs/mission/GT-FRAMEWORK-017-AUDIT.md). DataLayer 0.2.0 was approved at functional SHA `e6f055279ce6b9a38ccc15c01664660aeea945b4`; its CI run `50869201457` passed 18/18 jobs. The review found one additional Persistence defect in `FakeData::float()` when finite bounds overflowed during fixed-point scaling. It was corrected with a warning-free regression in Persistence SHA `04f28f48c58722a0d9bc8a0b787b22ea6e6ddabe`; CI `50888943551` passed 18/18 jobs. No other corrective finding remained. Persistence is technically approved, with its already documented stable-dependency publication gate unchanged.
