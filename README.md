@@ -1,20 +1,17 @@
 # GouveaTech DataLayer
 
-A small, framework-independent PDO data access layer for PHP applications.
+A small, framework-independent PDO data access layer for PHP applications, for MySQL 8, PostgreSQL and SQLite.
 
-> **Pre-release:** version `0.1.0` is intended for evaluation. The public API may change before `1.0`.
+> **Pre-release:** `0.2.0` is a release candidate awaiting independent audit; the latest published version is `0.1.0`. The public API may change before `1.0`. [Leia em português](README.pt-BR.md).
 
 ## Requirements
 
-- PHP 8.1 or later
-- PDO
-- `pdo_mysql` for MySQL, or `pdo_sqlite` for SQLite
+- PHP 8.1 through 8.5
+- PDO with `pdo_mysql` (MySQL 8.0 or later; CI runs 8.4), `pdo_pgsql` (CI runs PostgreSQL 17; earlier versions are untested) or `pdo_sqlite`
 
-The library has no required runtime dependency other than PDO and its selected driver.
+The library has no runtime dependency other than PDO and its selected driver.
 
 ## Installation
-
-Install the published package from [Packagist](https://packagist.org/packages/gouveatech/datalayer):
 
 ```sh
 composer require gouveatech/datalayer
@@ -28,58 +25,46 @@ Keep credentials in environment variables or a secrets manager, not in source co
 use GouveaTech\DataLayer\Connection;
 use GouveaTech\DataLayer\ConnectionConfig;
 
-$config = ConnectionConfig::mysql(
+$db = Connection::connect(ConnectionConfig::mysql(
     host: getenv('DB_HOST') ?: '127.0.0.1',
     database: getenv('DB_NAME') ?: 'app',
     username: getenv('DB_USER') ?: null,
     password: getenv('DB_PASSWORD') ?: null,
-);
+));
 
-$db = Connection::connect($config);
+$pg = Connection::connect(ConnectionConfig::pgsql(
+    host: '127.0.0.1',
+    database: 'app',
+    username: 'app',
+    password: getenv('DB_PASSWORD') ?: null,
+    sslMode: 'verify-full',
+));
+
+$memory = Connection::connect(ConnectionConfig::sqlite());
 ```
 
-The MySQL DSN uses `utf8mb4`. PDO exception mode, associative fetches, non-stringified results, and native MySQL prepared statements are configured by default.
+Every connection uses exception mode, associative fetches and non-stringified results. MySQL and PostgreSQL use native prepared statements (no emulation). MySQL uses `utf8mb4` and reports *matched* rows for `UPDATE`, as PostgreSQL and SQLite do; PostgreSQL uses UTF-8 client encoding. `$db->driver()` and `$db->dialect()` tell you which database you are on.
 
-For an in-memory SQLite database:
-
-```php
-$db = Connection::connect(ConnectionConfig::sqlite());
-```
-
-Each `Connection` owns one PDO instance. Create and manage connections in the lifetime appropriate to your application; there is no global connection.
+Each `Connection` owns one PDO instance. There is no global connection: create and close connections in the lifetime your application needs (with `gouveatech/persistence`, one per Core work unit).
 
 ## CRUD
 
-Create the table through your application's schema tooling, then use the builder:
-
 ```php
-$db->table('users')->insert([
+$id = $db->table('users')->insertGetId([
     'company_id' => 42,
     'name' => 'Ana',
     'active' => true,
 ]);
 
-$user = $db->table('users')
-    ->where('company_id', '=', 42)
-    ->where('active', '=', true)
-    ->first();
+$user = $db->table('users')->where('company_id', '=', 42)->where('id', '=', $id)->first();
 
-$affected = $db->table('users')
-    ->where('company_id', '=', 42)
-    ->where('id', '=', 7)
-    ->update(['name' => 'Ana Silva']);
-
-$deleted = $db->table('users')
-    ->where('company_id', '=', 42)
-    ->where('id', '=', 7)
-    ->delete();
+$db->table('users')->where('company_id', '=', 42)->where('id', '=', $id)->update(['name' => 'Ana Silva']);
+$db->table('users')->where('company_id', '=', 42)->where('id', '=', $id)->delete();
 ```
 
-`insert()` returns the affected-row count. Read the generated identifier separately with `$db->lastInsertId()`, which returns `string|false`. `update()` and `delete()` require at least one explicit condition to reduce accidental table-wide writes.
+`insertGetId()` returns the generated key (`RETURNING` on PostgreSQL, `lastInsertId()` elsewhere). `insert()`, `update()` and `delete()` return the affected-row count. `update()` and `delete()` require a `WHERE` condition and refuse joins, grouping and table aliases, so a builder mistake cannot become a table-wide write.
 
 ## Parameterized SQL
-
-Use prepared statements for SQL that is not covered by the builder:
 
 ```php
 $rows = $db->select(
@@ -88,42 +73,54 @@ $rows = $db->select(
 );
 ```
 
-`select()` returns a list of rows, `fetchOne()` returns one row or `null`, `scalar()` returns the first column or `null`, and `executeStatement()` returns the driver's affected-row count. A scalar SQL `NULL` and a query with no scalar row both produce `null`; use `fetchOne()` when that distinction matters.
-
-Values are bound separately from SQL. Do not interpolate external values into SQL text. Prepared statements cannot bind table or column names.
+`select()`, `fetchOne()`, `scalar()` and `executeStatement()` always bind values separately from the SQL text. Never interpolate external values into SQL. Prepared statements cannot bind identifiers: pass table and column names through `quoteIdentifier()`, which accepts only `[A-Za-z_][A-Za-z0-9_]*` parts (optionally dotted) and, on PostgreSQL, refuses names longer than 63 bytes instead of letting the server truncate them. For DDL defaults, `quoteValue()` quotes a literal through the driver.
 
 ## Query builder
 
-Supported conditions are combined with `AND`. Operators are restricted to comparisons, `LIKE`, `IN`, and `BETWEEN`; `null` equality is compiled as `IS NULL` or `IS NOT NULL`.
-
 ```php
-$orders = $db->table('orders')
-    ->select('id', 'status', 'total')
-    ->where('company_id', '=', $companyId)
-    ->whereIn('status', ['open', 'processing'])
-    ->orderBy('created_at', 'DESC')
+use GouveaTech\DataLayer\Conditions;
+
+$orders = $db->table('orders', 'o')
+    ->select('o.id', 'o.status', 'c.name AS customer')
+    ->join('customers', 'c.id', '=', 'o.customer_id', 'c')
+    ->where('o.company_id', '=', $companyId)
+    ->whereGroup(static fn (Conditions $any): Conditions => $any
+        ->where('o.status', '=', 'open')
+        ->orWhere('o.total', '>', 1000))
+    ->orderBy('o.id', 'DESC')
     ->limit(20)
     ->get();
 ```
 
-`first()`, `value()`, `count()`, `exists()`, and `whereNotIn()` are also available. Column and table identifiers use a deliberately small identifier grammar; sort direction accepts only `ASC` or `DESC`. Aliases, expressions, joins, OR groups, and raw ordering expressions are outside this builder's scope. Use parameterized SQL for more complex queries.
+- Conditions: `where`, `whereIn`/`whereNotIn`, `whereNull`/`whereNotNull`, `whereColumn`, each with an `or*` variant, and nested `whereGroup`/`orWhereGroup`. Conditions combine left to right and groups are always parenthesised, so `a AND (b OR c)` is written explicitly, never inferred.
+- Joins: `join` and `leftJoin` with one column comparison, or `joinOn`/`leftJoinOn` with a `Conditions` callback (`on()`, `orOn()` and value conditions, bound as parameters).
+- Aggregates: `selectAggregate('sum', 'total', 'revenue')`, `groupBy()`, `having()` and `havingAggregate()` (with `or*` variants). Only `COUNT`, `SUM`, `AVG`, `MIN` and `MAX` are accepted; `*` only with `COUNT`.
+- Operators are whitelisted (`=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `IN`, `NOT IN`, `BETWEEN`, `NOT BETWEEN`); `null` equality compiles to `IS NULL`. Sort direction is `ASC` or `DESC`. Identifiers follow the grammar above; there are no raw expressions.
+- `toSql()` returns `['sql' => ..., 'bindings' => [...]]` for debugging. The SQL is safe to log; the bindings may contain personal data.
 
-### Pagination
+### Counting and pagination
+
+`count()` and `paginate()` return the number of result rows, also for grouped queries (wrapped in a subquery), so a page total always matches the rows you get.
 
 ```php
-$page = $db->table('orders')
-    ->where('company_id', '=', $companyId)
-    ->orderBy('id')
-    ->paginate(page: 2, perPage: 25);
-
-$page->items;           // list of rows
-$page->total;           // total matching rows before pagination
-$page->totalPages();
-$page->hasPreviousPage();
-$page->hasNextPage();
+$page = $db->table('orders')->where('company_id', '=', $companyId)->orderBy('id')->paginate(page: 2, perPage: 25);
+$page->items;  $page->total;  $page->totalPages();  $page->hasNextPage();
 ```
 
-Pagination runs a count query and a data query. It does not start a transaction around both queries, so concurrent writes may change the total between them.
+Pagination runs a count query and a data query. Order by a unique column (or end the order with one) so rows never repeat or disappear between pages. Without a transaction concurrent writes may change the total between the two queries.
+
+### Row locks
+
+```php
+use GouveaTech\DataLayer\LockWait;
+
+$db->transaction(function (Connection $db): void {
+    $account = $db->table('accounts')->where('id', '=', 1)->forUpdate()->first();
+    $next = $db->table('jobs')->where('status', '=', 'queued')->orderBy('id')->limit(1)->forUpdate(LockWait::SkipLocked)->first();
+});
+```
+
+`forUpdate()` renders `FOR UPDATE`, optionally with `NOWAIT` or `SKIP LOCKED` and `OF` the given tables or aliases. It is refused outside a transaction, together with grouping or aggregates, and on SQLite, which has no row locks (a silent no-op would be a false guarantee).
 
 ## Transactions
 
@@ -134,48 +131,59 @@ $db->transaction(function (Connection $db): void {
 });
 ```
 
-If the callback throws, DataLayer rolls back and rethrows the original exception. Manual `beginTransaction()`, `commit()`, and `rollBack()` are available. Nested transactions and savepoints are not implemented; nesting is rejected. A transaction callback must not manually commit or roll back its connection.
+If the callback throws, DataLayer rolls back and rethrows the original exception. DataLayer itself does not nest transactions: a nested `transaction()` is rejected. `gouveatech/persistence` adds nested levels (savepoints), after-commit callbacks and deadlock retries on top of this connection. `$db->inTransaction()` reports the current state.
+
+## Dialect differences you must know
+
+| | MySQL 8 | PostgreSQL | SQLite |
+|---|---|---|---|
+| Identifier quote | `` ` `` | `"` | `"` |
+| `insertGetId` | `lastInsertId()` | `RETURNING` | `lastInsertId()` |
+| `LIKE` | case-insensitive with the usual `_ci` collations | case-sensitive | case-insensitive for ASCII only |
+| Booleans | `1`/`0` | `true`/`false` | `1`/`0` |
+| `FOR UPDATE` | yes, `NOWAIT`/`SKIP LOCKED`/`OF` | yes, `NOWAIT`/`SKIP LOCKED`/`OF` | refused |
+| DDL in a transaction | commits implicitly | transactional | transactional |
+| Identifier length | 64 characters (the server refuses longer) | 63 bytes (DataLayer refuses longer, the server would truncate) | no practical limit |
+
+Results are returned as the driver gives them: decimals are strings, and integer and boolean representation differ per driver. Normalise them in your code. MariaDB speaks the MySQL protocol but is not part of the CI matrix.
 
 ## Errors
 
-`ConnectionException`, `QueryException`, and `TransactionException` extend `DataLayerException`. Their public messages are generic and do not include the DSN, credentials, SQL parameters, or driver error text. The original exception is available as `getPrevious()` for trusted diagnostics. Do not send previous exception messages or traces to an untrusted client.
+`ConnectionException`, `QueryException` and `TransactionException` extend `DataLayerException`. Their public messages are generic and never contain the DSN, credentials, SQL parameters or driver error text. The original exception is available through `getPrevious()` for trusted diagnostics; never send it to an untrusted client.
 
 ## Multi-company applications
 
-DataLayer does not add tenant filters or provide automatic multi-tenant isolation. The application must apply and authorize company filters explicitly, for example:
+DataLayer does not add tenant filters and provides no automatic tenant isolation. Every code path that reads or writes tenant-owned rows must apply and authorise its own filter, including joined tables:
 
 ```php
-$orders = $db->table('orders')
-    ->where('company_id', '=', $currentCompanyId)
+$db->table('orders', 'o')
+    ->join('customers', 'c.id', '=', 'o.customer_id', 'c')
+    ->where('o.company_id', '=', $currentCompanyId)
+    ->where('c.company_id', '=', $currentCompanyId)
     ->get();
 ```
 
-Every code path that reads or writes tenant-owned records remains responsible for enforcing its own isolation policy.
-
 ## Examples and development
 
-Executable examples are in `examples/` and use synthetic in-memory SQLite data:
+Executable examples use synthetic in-memory SQLite data and work from a source checkout or an installed copy (`vendor/gouveatech/datalayer/examples`):
 
 ```sh
 php examples/connection.php
 php examples/crud.php
 php examples/parameterized-query.php
 php examples/query-builder.php
+php examples/joins-and-aggregates.php
 php examples/transactions.php
 php examples/pagination.php
 php examples/exceptions.php
 ```
 
-Run checks with Composer:
-
 ```sh
 composer install
-composer validate --strict
-composer test
-composer analyse
-composer audit --locked
+composer check            # validate, lint, test, PHPStan max, audit
+composer consumer-check   # install the git archive in a clean project and run the examples
 ```
 
-The CI workflow tests PHP 8.1 through 8.5 with SQLite and a dedicated MySQL service. SQLite does not replace MySQL integration tests. The test suite uses synthetic data only.
+CI runs PHP 8.1–8.5 on Ubuntu and Windows, the full suite against real MySQL 8.4 and PostgreSQL 17 servers (a missing server fails the job instead of skipping), a clean Composer consumer, and the GouveaTech Code Audit. Tests use synthetic data only. To run the database tests locally, point `DATALAYER_MYSQL_DSN`/`DATALAYER_PGSQL_DSN` (plus `_USER`, `_PASSWORD`) at disposable databases.
 
-See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
+See [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT-MODEL.md](THREAT-MODEL.md), [docs/ai](docs/ai/index.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
