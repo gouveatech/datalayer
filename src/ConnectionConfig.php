@@ -54,6 +54,47 @@ final class ConnectionConfig
     }
 
     /**
+     * PostgreSQL over PDO_PGSQL with UTF-8 client encoding. `$sslMode` is passed to libpq when given
+     * (`disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`); use `verify-full` across networks.
+     *
+     * @param array<int, mixed> $options Additional PDO options.
+     */
+    public static function pgsql(
+        string $host,
+        string $database,
+        ?string $username = null,
+        ?string $password = null,
+        int $port = 5432,
+        array $options = [],
+        ?string $sslMode = null,
+    ): self {
+        if ($host === '' || preg_match('/^[A-Za-z0-9._:-]+$/D', $host) !== 1) {
+            throw new InvalidArgumentException('The PostgreSQL host contains unsupported characters.');
+        }
+
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]{0,62}$/D', $database) !== 1) {
+            throw new InvalidArgumentException('The PostgreSQL database name is invalid.');
+        }
+
+        if ($port < 1 || $port > 65535) {
+            throw new InvalidArgumentException('The PostgreSQL port must be between 1 and 65535.');
+        }
+
+        if ($sslMode !== null && !in_array($sslMode, ['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'], true)) {
+            throw new InvalidArgumentException('The PostgreSQL SSL mode is invalid.');
+        }
+
+        return new self(
+            sprintf('pgsql:host=%s;port=%d;dbname=%s', $host, $port, $database)
+            . ($sslMode === null ? '' : ';sslmode=' . $sslMode)
+            . ";options='--client_encoding=UTF8'",
+            $username,
+            $password,
+            $options,
+        );
+    }
+
+    /**
      * @param array<int, mixed> $options Additional PDO options.
      */
     public static function sqlite(string $path = ':memory:', array $options = []): self

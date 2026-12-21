@@ -5,3 +5,4 @@
 /phpunit.xml export-ignore
 /phpstan.neon export-ignore
 /composer.lock export-ignore
+/scripts export-ignore

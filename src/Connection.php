@@ -14,6 +14,8 @@ use Throwable;
 
 final class Connection
 {
+    private ?string $driver = null;
+
     private function __construct(private readonly PDO $pdo)
     {
     }
@@ -21,6 +23,7 @@ final class Connection
     public static function connect(ConnectionConfig $config): self
     {
         $options = array_replace(
+            self::dialectDefaults($config->driver()),
             $config->options(),
             [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -29,7 +32,7 @@ final class Connection
             ],
         );
 
-        if ($config->driver() === 'mysql') {
+        if ($config->driver() === 'mysql' || $config->driver() === 'pgsql') {
             $options[PDO::ATTR_EMULATE_PREPARES] = false;
         }
 
@@ -40,9 +43,72 @@ final class Connection
         }
     }
 
-    public function table(string $table): QueryBuilder
+    /** Start a query on a table, optionally under an alias for joins (`table('users', 'u')`). */
+    public function table(string $table, ?string $alias = null): QueryBuilder
     {
-        return new QueryBuilder($this, $table);
+        return new QueryBuilder($this, $table, $alias);
+    }
+
+    /** The PDO driver name, for example `mysql`, `pgsql` or `sqlite`. */
+    public function driver(): string
+    {
+        return $this->driverName();
+    }
+
+    /** The dialect DataLayer handles for this driver, or null for other PDO drivers. */
+    public function dialect(): ?Dialect
+    {
+        return Dialect::tryFrom($this->driverName());
+    }
+
+    /** Whether a transaction is open on this connection (started by this connection's transaction methods). */
+    public function inTransaction(): bool
+    {
+        try {
+            return $this->pdo->inTransaction();
+        } catch (Throwable $exception) {
+            throw new TransactionException('Unable to read the transaction state.', $exception);
+        }
+    }
+
+    /**
+     * A SQL literal for places where the SQL grammar does not accept bound parameters, such as DDL defaults.
+     * Prefer bound parameters everywhere else. Strings are escaped by the driver for the connection's charset;
+     * NUL bytes and non-finite numbers are refused.
+     */
+    public function quoteValue(string|int|float|bool|null $value): string
+    {
+        if ($value === null) {
+            return 'NULL';
+        }
+        if (is_bool($value)) {
+            return $this->dialect() === Dialect::PostgreSql ? ($value ? 'TRUE' : 'FALSE') : ($value ? '1' : '0');
+        }
+        if (is_int($value)) {
+            return (string) $value;
+        }
+        if (is_float($value)) {
+            if (!is_finite($value)) {
+                throw new InvalidArgumentException('Only finite numbers can be used as SQL literals.');
+            }
+            $literal = var_export($value, true);
+
+            return str_contains($literal, '.') || str_contains($literal, 'E') ? $literal : $literal . '.0';
+        }
+        if (str_contains($value, "\0")) {
+            throw new InvalidArgumentException('SQL string literals cannot contain NUL bytes.');
+        }
+
+        try {
+            $quoted = $this->pdo->quote($value, PDO::PARAM_STR);
+        } catch (Throwable $exception) {
+            throw new QueryException('Unable to quote the SQL literal.', $exception);
+        }
+        if (!is_string($quoted) || $quoted === '') {
+            throw new QueryException('Unable to quote the SQL literal.');
+        }
+
+        return $quoted;
     }
 
     /**
@@ -94,10 +160,22 @@ final class Connection
         return $this->prepareAndExecute($sql, $parameters)->rowCount();
     }
 
-    public function lastInsertId(): string|false
+    /**
+     * The last generated key. PostgreSQL may need the sequence name (for example `users_id_seq`); without it the
+     * driver uses `LASTVAL()`. QueryBuilder::insertGetId() handles the dialect differences for you.
+     */
+    public function lastInsertId(?string $sequence = null): string|false
     {
+        if ($sequence !== null) {
+            foreach (explode('.', $sequence) as $part) {
+                if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $part) !== 1) {
+                    throw new InvalidArgumentException('The sequence name is invalid.');
+                }
+            }
+        }
+
         try {
-            return $this->pdo->lastInsertId();
+            return $this->pdo->lastInsertId($sequence);
         } catch (Throwable $exception) {
             throw new QueryException('Unable to read the last inserted identifier.', $exception);
         }
@@ -192,7 +270,16 @@ final class Connection
             }
         }
 
-        $quote = $this->driverName() === 'mysql' ? chr(96) : '"';
+        $dialect = $this->dialect();
+        $limit = $dialect?->maxIdentifierBytes();
+        if ($limit !== null) {
+            foreach ($parts as $part) {
+                if (strlen($part) > $limit) {
+                    throw new InvalidArgumentException('The SQL identifier is longer than the database keeps intact.');
+                }
+            }
+        }
+        $quote = $dialect?->identifierQuote() ?? '"';
 
         return implode('.', array_map(
             static fn (string $part): string => $quote . $part . $quote,
@@ -200,15 +287,40 @@ final class Connection
         ));
     }
 
+    /**
+     * Options that make the dialects behave alike; caller options override them.
+     *
+     * @return array<int, mixed>
+     */
+    private static function dialectDefaults(string $driver): array
+    {
+        if ($driver !== 'mysql') {
+            return [];
+        }
+
+        // Report rows matched (not only rows changed) by UPDATE, as PostgreSQL and SQLite do.
+        $name = class_exists('Pdo\\Mysql') ? 'Pdo\\Mysql::ATTR_FOUND_ROWS' : 'PDO::MYSQL_ATTR_FOUND_ROWS';
+        if (!defined($name)) {
+            return [];
+        }
+        $attribute = constant($name);
+
+        return is_int($attribute) ? [$attribute => true] : [];
+    }
+
     private function driverName(): string
     {
+        if ($this->driver !== null) {
+            return $this->driver;
+        }
+
         try {
             $driver = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
             if (!is_string($driver)) {
                 throw new QueryException('The database driver name is unavailable.');
             }
 
-            return $driver;
+            return $this->driver = $driver;
         } catch (Throwable $exception) {
             throw new QueryException('Unable to determine the database driver.', $exception);
         }

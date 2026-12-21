@@ -22,14 +22,19 @@
     }
   },
   "scripts": {
+    "validate-metadata": "composer validate --strict",
+    "lint": "php scripts/lint.php",
     "test": "phpunit",
-    "analyse": "phpstan analyse --configuration=phpstan.neon",
+    "analyse": "phpstan analyse --configuration=phpstan.neon --no-progress --memory-limit=1G",
+    "security-audit": "composer audit --locked",
+    "consumer-check": "php scripts/consumer-check.php",
     "check": [
       "@validate-metadata",
+      "@lint",
       "@test",
-      "@analyse"
-    ],
-    "validate-metadata": "composer validate --strict"
+      "@analyse",
+      "@security-audit"
+    ]
   },
   "config": {
     "sort-packages": true,
