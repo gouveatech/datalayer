@@ -179,7 +179,7 @@ final class DialectSqlTest extends TestCase
             static fn (): mixed => $connection->table('t')->selectAggregate('sum', '*', 'x'),
             static fn (): mixed => $connection->table('t')->havingAggregate('count', '*', '>', ['x']),
             static fn (): mixed => $connection->table('t')->where('a', '=', ['nested']),
-            static fn (): mixed => $connection->table('t')->joinOn('o', static fn (Conditions $on): null => null),
+            static fn (): mixed => $connection->table('t')->joinOn('o', static function (Conditions $on): void {}),
         ];
 
         foreach ($refusals as $index => $refusal) {

@@ -238,7 +238,7 @@ abstract class DatabaseContractTestCase extends TestCase
         [$users, $orders] = $this->seedShop();
 
         $refusals = [
-            fn (): int => $this->db()->table($users)->whereGroup(static fn (Conditions $none): null => null)->delete(),
+            fn (): int => $this->db()->table($users)->whereGroup(static function (Conditions $none): void {})->delete(),
             fn (): int => $this->db()->table($users, 'u')->where('u.id', '=', 1)->update(['active' => 0]),
             fn (): int => $this->db()->table($users)->join($orders, 'o.user_id', '=', 'id', 'o')->where('id', '=', 1)->delete(),
         ];
