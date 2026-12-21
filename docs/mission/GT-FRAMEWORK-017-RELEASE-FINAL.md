@@ -24,7 +24,7 @@ Date: 2026-12-21. Agent: Capivara (Codex). Package: `gouveatech/datalayer`.
 - Installed with `composer require gouveatech/datalayer:0.2.0` in an isolated temporary project, using Packagist only; no path/VCS repository or development alias was configured.
 - Composer installed stable `v0.2.0` from ZIP dist. Packagist and the consumer lock/show metadata reported source and dist reference `32162e3e808d249f09ada1f1ca658eb6b0fcc5d5`, matching the annotated tag target.
 - Consumer `composer validate --strict` passed and `composer audit --locked` reported no advisories.
-- PSR-4 autoload resolved `GouveaTech\\DataLayer\\` from `src/`.
+- PSR-4 autoload resolved `GouveaTech\DataLayer\` from `src/`.
 - Executed all **9 PHP examples in the installed distribution** successfully. They use in-memory SQLite and synthetic data.
 
 ## Scope and limitations
