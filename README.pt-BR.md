@@ -14,7 +14,7 @@ A biblioteca não tem dependência de execução além do PDO e do driver escolh
 ## Instalação
 
 ```sh
-composer require gouveatech/datalayer
+composer require gouveatech/datalayer:^0.3.0
 ```
 
 ## Conexão
@@ -187,3 +187,7 @@ composer consumer-check   # instala o git archive num projeto limpo e roda os ex
 O CI roda PHP 8.1–8.5 em Ubuntu e Windows, a suíte inteira contra servidores reais MySQL 8.4 e PostgreSQL 17 (servidor ausente reprova o job em vez de pular testes), um consumidor Composer limpo e o GouveaTech Code Audit. Os testes usam apenas dados fictícios. Para rodar os testes de banco localmente, aponte `DATALAYER_MYSQL_DSN`/`DATALAYER_PGSQL_DSN` (e `_USER`, `_PASSWORD`) para bancos descartáveis.
 
 Veja [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT-MODEL.md](THREAT-MODEL.md), [docs/ai](docs/ai/index.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) e [SECURITY.md](SECURITY.md).
+
+## Licença
+
+A versão `0.3.0` é source-available sob a Licença MIT, Commons Clause 1.0 e o GouveaTech Commercial Integration and Attribution Addendum 1.0. Ela permite uso gratuito, estudo, modificação, redistribuição e integração em softwares comerciais e SaaS pago com funcionalidade independente substancial, inclusive quando DataLayer contribui substancialmente para o valor do produto. A venda ou hospedagem do próprio DataLayer, ou de derivado substancialmente equivalente com nome alterado ou modificações mecânicas, continua restrita. Preserve os avisos originais e identifique a autoria corretamente. A versão publicada `v0.2.0` permanece sob os termos MIT originais. Esta não é uma licença Open Source aprovada pela OSI. Veja [LICENSE](LICENSE).

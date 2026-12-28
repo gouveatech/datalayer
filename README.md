@@ -14,7 +14,7 @@ The library has no runtime dependency other than PDO and its selected driver.
 ## Installation
 
 ```sh
-composer require gouveatech/datalayer
+composer require gouveatech/datalayer:^0.3.0
 ```
 
 ## Connect
@@ -187,3 +187,7 @@ composer consumer-check   # install the git archive in a clean project and run t
 CI runs PHP 8.1–8.5 on Ubuntu and Windows, the full suite against real MySQL 8.4 and PostgreSQL 17 servers (a missing server fails the job instead of skipping), a clean Composer consumer, and the GouveaTech Code Audit. Tests use synthetic data only. To run the database tests locally, point `DATALAYER_MYSQL_DSN`/`DATALAYER_PGSQL_DSN` (plus `_USER`, `_PASSWORD`) at disposable databases.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [THREAT-MODEL.md](THREAT-MODEL.md), [docs/ai](docs/ai/index.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## License
+
+Version `0.3.0` is source-available under the MIT License, Commons Clause 1.0 and GouveaTech Commercial Integration and Attribution Addendum 1.0. It permits free use, study, modification, redistribution and integration into commercial software and paid SaaS products with substantial independent functionality, including where DataLayer contributes substantially to product value. Selling or hosting DataLayer itself, or a substantially equivalent renamed or mechanically modified package, remains restricted. Preserve original notices and identify authorship accurately. The published `v0.2.0` release remains under its original MIT terms. This is not an OSI-approved Open Source license. See [LICENSE](LICENSE).

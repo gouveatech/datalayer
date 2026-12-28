@@ -2,7 +2,7 @@
   "name": "gouveatech/datalayer",
   "description": "A small, framework-independent PDO data access layer for PHP.",
   "type": "library",
-  "license": "MIT",
+  "license": "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)",
   "require": {
     "php": "^8.1",
     "ext-pdo": "*"
@@ -44,7 +44,7 @@
   "prefer-stable": true,
   "extra": {
     "branch-alias": {
-      "dev-main": "0.2.x-dev"
+      "dev-main": "0.3.x-dev"
     }
   }
 }
